@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1565c0">
+<meta name="description" content="Asistente IA para docentes - Provincia de Buenos Aires">
+<title>Asistente Docente IA</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f4f8}
+.app{display:flex;flex-direction:column;height:100vh;max-width:680px;margin:0 auto;background:white}
+.header{background:#1565c0;color:white;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.header-avatar{width:38px;height:38px;background:rgba(255,255,255,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.header-info h1{font-size:15px;font-weight:600;margin:0}
+.header-info p{font-size:11px;opacity:0.8;margin:0}
+.chips{display:flex;gap:6px;padding:10px 12px;overflow-x:auto;border-bottom:1px solid #e0e7ef;flex-shrink:0;background:#f8fafc}
+.chips::-webkit-scrollbar{display:none}
+.chip{font-size:12px;padding:6px 12px;border-radius:99px;border:1px solid #c5d5e8;background:white;color:#2c5282;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.chip:active{background:#ebf4ff}
+.messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;gap:8px;align-items:flex-start}
+.msg.user{flex-direction:row-reverse}
+.bubble{max-width:80%;padding:10px 13px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.msg.bot .bubble{background:#f0f4f8;border-radius:4px 14px 14px 14px;color:#1a202c}
+.msg.user .bubble{background:#1565c0;color:white;border-radius:14px 4px 14px 14px}
+.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.bot-av{background:#dbeafe;color:#1565c0}
+.user-av{background:#1565c0;color:white}
+.input-area{padding:10px 12px 14px;border-top:1px solid #e0e7ef;background:#f8fafc;flex-shrink:0}
+.nivel-sel{display:flex;gap:6px;margin-bottom:8px}
+.nivel-btn{flex:1;padding:6px 4px;font-size:12px;border:1px solid #c5d5e8;border-radius:8px;background:white;color:#4a5568;cursor:pointer;font-weight:500}
+.nivel-btn.active{background:#1565c0;color:white;border-color:#1565c0}
+.input-row{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;border:1px solid #c5d5e8;border-radius:10px;padding:9px 12px;font-size:14px;font-family:inherit;background:white;color:#1a202c;line-height:1.4;max-height:100px}
+textarea:focus{outline:none;border-color:#1565c0}
+.send-btn{width:40px;height:40px;border-radius:10px;background:#1565c0;color:white;border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.send-btn:disabled{background:#a0aec0;cursor:not-allowed}
+.typing{display:flex;gap:5px;align-items:center;padding:4px 2px}
+.dot{width:7px;height:7px;border-radius:50%;background:#a0aec0;animation:bounce 1.2s infinite}
+.dot:nth-child(2){animation-delay:.2s}
+.dot:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
+.config-box{background:#fffbe6;border:1px solid #f6cc52;border-radius:10px;padding:12px 14px;margin:10px 12px;font-size:13px;color:#744210;line-height:1.5}
+.config-box strong{display:block;margin-bottom:4px}
+.config-box input{width:100%;margin-top:6px;padding:7px 10px;border:1px solid #f6cc52;border-radius:7px;font-size:13px;font-family:inherit}
+.config-box button{margin-top:8px;padding:7px 16px;background:#1565c0;color:white;border:none;border-radius:7px;font-size:13px;cursor:pointer;width:100%}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-avatar">📚</div>
+    <div class="header-info">
+      <h1>Asistente Docente IA</h1>
+      <p>Planificaciones · Evaluaciones · Comunicados</p>
+    </div>
+  </div>
+
+  <div id="config-area" style="display:none">
+    <div class="config-box">
+      <strong>Configuración inicial</strong>
+      Ingresá tu clave de API de Anthropic para usar el asistente. Se guarda solo en este dispositivo.
+      <input type="password" id="api-key-input" placeholder="sk-ant-...">
+      <button onclick="guardarKey()">Guardar y continuar</button>
+    </div>
+  </div>
+
+  <div class="chips" id="chips-area">
+    <span class="chip" onclick="usarChip(this)">📋 Planificación semanal</span>
+    <span class="chip" onclick="usarChip(this)">🔢 Secuencia didáctica</span>
+    <span class="chip" onclick="usarChip(this)">✅ Evaluación con rúbrica</span>
+    <span class="chip" onclick="usarChip(this)">✉️ Comunicado a padres</span>
+    <span class="chip" onclick="usarChip(this)">🎲 Actividad lúdica</span>
+    <span class="chip" onclick="usarChip(this)">♿ Adaptación curricular</span>
+    <span class="chip" onclick="usarChip(this)">📝 Examen múltiple opción</span>
+    <span class="chip" onclick="usarChip(this)">🗣️ Guión para reunión de padres</span>
+  </div>
+
+  <div class="messages" id="messages">
+    <div class="msg bot">
+      <div class="avatar bot-av">IA</div>
+      <div class="bubble">¡Hola! Soy tu asistente docente. Puedo ayudarte con planificaciones, secuencias didácticas, evaluaciones, comunicados para padres y mucho más.\n\nSeleccioná el nivel educativo abajo y contame qué necesitás.</div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <div class="nivel-sel">
+      <button class="nivel-btn active" onclick="setNivel('Inicial',this)">Inicial</button>
+      <button class="nivel-btn" onclick="setNivel('Primaria',this)">Primaria</button>
+      <button class="nivel-btn" onclick="setNivel('Secundaria',this)">Secundaria</button>
+    </div>
+    <div class="input-row">
+      <textarea id="inp" placeholder="¿Qué necesitás hoy?" rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();enviar()}"
+        oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+      <button class="send-btn" id="send-btn" onclick="enviar()">➤</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let nivel = 'Inicial';
+let historial = [];
+let apiKey = localStorage.getItem('docente_ia_key') || '';
+
+function init() {
+  if (!apiKey) {
+    document.getElementById('config-area').style.display = 'block';
+  }
+}
+
+function guardarKey() {
+  const v = document.getElementById('api-key-input').value.trim();
+  if (!v.startsWith('sk-')) { alert('Clave inválida. Debe empezar con sk-'); return; }
+  apiKey = v;
+  localStorage.setItem('docente_ia_key', v);
+  document.getElementById('config-area').style.display = 'none';
+}
+
+function setNivel(n, btn) {
+  nivel = n;
+  document.querySelectorAll('.nivel-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function usarChip(el) {
+  const texto = el.textContent.replace(/^[^\s]+\s/, '');
+  document.getElementById('inp').value = texto;
+  document.getElementById('inp').focus();
+}
+
+function agregarMensaje(rol, texto) {
+  const cont = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg ' + (rol === 'user' ? 'user' : 'bot');
+  const av = document.createElement('div');
+  av.className = 'avatar ' + (rol === 'user' ? 'user-av' : 'bot-av');
+  av.textContent = rol === 'user' ? 'VOS' : 'IA';
+  const bub = document.createElement('div');
+  bub.className = 'bubble';
+  bub.textContent = texto;
+  div.appendChild(av);
+  div.appendChild(bub);
+  cont.appendChild(div);
+  cont.scrollTop = cont.scrollHeight;
+  return bub;
+}
+
+function mostrarTyping() {
+  const cont = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.id = 'typing';
+  div.innerHTML = '<div class="avatar bot-av">IA</div><div class="bubble"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>';
+  cont.appendChild(div);
+  cont.scrollTop = cont.scrollHeight;
+}
+
+async function enviar() {
+  if (!apiKey) { document.getElementById('config-area').style.display = 'block'; return; }
+  const inp = document.getElementById('inp');
+  const texto = inp.value.trim();
+  if (!texto) return;
+
+  inp.value = '';
+  inp.style.height = 'auto';
+  document.getElementById('send-btn').disabled = true;
+
+  agregarMensaje('user', texto);
+  historial.push({ role: 'user', content: texto });
+  mostrarTyping();
+
+  const system = `Sos un asistente especializado en educación argentina para docentes de nivel ${nivel}.
+Ayudás con planificaciones didácticas, secuencias de contenido, evaluaciones, rúbricas, comunicados a padres y adaptaciones curriculares.
+Seguís los lineamientos del diseño curricular de la Provincia de Buenos Aires.
+Respondés de forma clara, práctica y lista para usar en el aula.
+Cuando te pidan una planificación incluís: área, grado/sala, contenido, propósitos, actividades de inicio/desarrollo/cierre y evaluación.
+Usás lenguaje accesible para docentes argentinos.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system,
+        messages: historial
+      })
+    });
+    const data = await res.json();
+    document.getElementById('typing')?.remove();
+    if (data.error) {
+      agregarMensaje('bot', 'Error: ' + data.error.message);
+    } else {
+      const resp = data.content?.[0]?.text || 'Sin respuesta.';
+      historial.push({ role: 'assistant', content: resp });
+      agregarMensaje('bot', resp);
+    }
+  } catch(e) {
+    document.getElementById('typing')?.remove();
+    agregarMensaje('bot', 'No se pudo conectar. Verificá tu conexión a internet.');
+  }
+
+  document.getElementById('send-btn').disabled = false;
+  inp.focus();
+}
+
+init();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
